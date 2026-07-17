@@ -9,24 +9,39 @@ function TodoApp() {
   const [filter, setFilter] = useState("all");
 
   // State untuk Form (Create & Update)
-  const initialFormState = { title: "", description: "", priority: "medium", dueDate: "" };
+  const initialFormState = {
+    title: "",
+    description: "",
+    priority: "medium",
+    dueDate: "",
+  };
   const [formData, setFormData] = useState(initialFormState);
   const [editId, setEditId] = useState(null); // Jika null berarti mode Tambah, jika ada ID berarti mode Edit
 
-  // GET: Fetch Semua Todo
+  // ==========================================
+  // 1. READ: Fetch Semua Todo dari NestJS
+  // ==========================================
   const fetchTodos = useCallback(async () => {
     try {
       setLoading(true);
       setError(null);
+
+      // Pastikan TIDAK ADA baris await new Promise(...) di sini! Langsung tembak API:
       const response = await api.get("/api/v1/todos");
+
       setTodos(response.data);
     } catch (err) {
-      setError(err.response?.data?.message || "Gagal mengambil data dari server");
+      setError(
+        err.response?.data?.message ||
+          "Gagal mengambil data dari server NestJS.",
+      );
+      showToast("Gagal menghubungi server database", "error");
     } finally {
       setLoading(false);
     }
   }, []);
 
+  // Pastikan useEffect ini ADA dan TIDAK terhapus/ter-comment:
   useEffect(() => {
     fetchTodos();
   }, [fetchTodos]);
@@ -51,7 +66,9 @@ function TodoApp() {
       if (editId) {
         // Mode Update (PUT)
         const response = await api.put(`/api/v1/todos/${editId}`, payload);
-        setTodos(todos.map((todo) => (todo.id === editId ? response.data : todo)));
+        setTodos(
+          todos.map((todo) => (todo.id === editId ? response.data : todo)),
+        );
         setEditId(null);
       } else {
         // Mode Create (POST)
@@ -67,7 +84,9 @@ function TodoApp() {
   // PUT: Toggle Status Selesai/Belum
   const handleToggleComplete = async (id, currentStatus) => {
     try {
-      const response = await api.put(`/api/v1/todos/${id}`, { completed: !currentStatus });
+      const response = await api.put(`/api/v1/todos/${id}`, {
+        completed: !currentStatus,
+      });
       setTodos(todos.map((todo) => (todo.id === id ? response.data : todo)));
     } catch (err) {
       setError("Gagal memperbarui status Todo");
@@ -128,18 +147,34 @@ function TodoApp() {
         <form onSubmit={handleSubmit} className="todo-form">
           <div className="form-group">
             <label>Judul Tugas *</label>
-            <input type="text" name="title" value={formData.title} onChange={handleChange} placeholder="Contoh: Mencuci Seprai" required />
+            <input
+              type="text"
+              name="title"
+              value={formData.title}
+              onChange={handleChange}
+              placeholder="Contoh: Mencuci Seprai"
+              required
+            />
           </div>
 
           <div className="form-group">
             <label>Deskripsi</label>
-            <textarea name="description" value={formData.description} onChange={handleChange} placeholder="Detail tugas..."></textarea>
+            <textarea
+              name="description"
+              value={formData.description}
+              onChange={handleChange}
+              placeholder="Detail tugas..."
+            ></textarea>
           </div>
 
           <div className="form-row">
             <div className="form-group">
               <label>Prioritas</label>
-              <select name="priority" value={formData.priority} onChange={handleChange}>
+              <select
+                name="priority"
+                value={formData.priority}
+                onChange={handleChange}
+              >
                 <option value="low">Rendah (Low)</option>
                 <option value="medium">Sedang (Medium)</option>
                 <option value="high">Tinggi (High)</option>
@@ -148,7 +183,12 @@ function TodoApp() {
 
             <div className="form-group">
               <label>Tenggat Waktu (Due Date)</label>
-              <input type="date" name="dueDate" value={formData.dueDate} onChange={handleChange} />
+              <input
+                type="date"
+                name="dueDate"
+                value={formData.dueDate}
+                onChange={handleChange}
+              />
             </div>
           </div>
 
@@ -157,7 +197,11 @@ function TodoApp() {
               {editId ? "Simpan Perubahan" : "Tambah Tugas"}
             </button>
             {editId && (
-              <button type="button" onClick={handleCancelEdit} className="btn-secondary">
+              <button
+                type="button"
+                onClick={handleCancelEdit}
+                className="btn-secondary"
+              >
                 Batal Edit
               </button>
             )}
@@ -168,42 +212,75 @@ function TodoApp() {
       {/* Filter & List */}
       <div className="list-container">
         <div className="filter-group">
-          <button onClick={() => setFilter("all")} className={filter === "all" ? "active" : ""}>
+          <button
+            onClick={() => setFilter("all")}
+            className={filter === "all" ? "active" : ""}
+          >
             Semua
           </button>
-          <button onClick={() => setFilter("active")} className={filter === "active" ? "active" : ""}>
+          <button
+            onClick={() => setFilter("active")}
+            className={filter === "active" ? "active" : ""}
+          >
             Aktif
           </button>
-          <button onClick={() => setFilter("completed")} className={filter === "completed" ? "active" : ""}>
+          <button
+            onClick={() => setFilter("completed")}
+            className={filter === "completed" ? "active" : ""}
+          >
             Selesai
           </button>
         </div>
 
         {loading ? (
-          <div className="loading">Memuat data dari database...</div>
+          <div className="loading-state">
+            <div className="spinner"></div>
+            <p>Sedang memuat data tugas dari server NestJS...</p>
+          </div>
         ) : filteredTodos.length === 0 ? (
           <div className="empty-state">Belum ada tugas di kategori ini.</div>
         ) : (
           <div className="todo-grid">
             {filteredTodos.map((todo) => (
-              <div key={todo.id} className={`todo-card ${todo.completed ? "is-completed" : ""}`}>
+              <div
+                key={todo.id}
+                className={`todo-card ${todo.completed ? "is-completed" : ""}`}
+              >
                 <div className="todo-header">
                   <div className="todo-title-group">
-                    <input type="checkbox" checked={todo.completed} onChange={() => handleToggleComplete(todo.id, todo.completed)} />
+                    <input
+                      type="checkbox"
+                      checked={todo.completed}
+                      onChange={() =>
+                        handleToggleComplete(todo.id, todo.completed)
+                      }
+                    />
                     <h3 className="todo-title">{todo.title}</h3>
                   </div>
-                  <span className={`badge priority-${todo.priority}`}>{todo.priority}</span>
+                  <span className={`badge priority-${todo.priority}`}>
+                    {todo.priority}
+                  </span>
                 </div>
 
-                {todo.description && <p className="todo-desc">{todo.description}</p>}
+                {todo.description && (
+                  <p className="todo-desc">{todo.description}</p>
+                )}
 
                 <div className="todo-footer">
-                  <span className="todo-date">📅 {todo.dueDate ? todo.dueDate : "Tidak ada tenggat"}</span>
+                  <span className="todo-date">
+                    📅 {todo.dueDate ? todo.dueDate : "Tidak ada tenggat"}
+                  </span>
                   <div className="action-buttons">
-                    <button onClick={() => handleEditClick(todo)} className="btn-icon edit">
+                    <button
+                      onClick={() => handleEditClick(todo)}
+                      className="btn-icon edit"
+                    >
                       ✏️
                     </button>
-                    <button onClick={() => handleDelete(todo.id)} className="btn-icon delete">
+                    <button
+                      onClick={() => handleDelete(todo.id)}
+                      className="btn-icon delete"
+                    >
                       🗑️
                     </button>
                   </div>
